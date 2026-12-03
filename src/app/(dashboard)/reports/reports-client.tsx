@@ -16,18 +16,31 @@ function Row({ label, value }: { label: string; value: string }) {
 
 export default function ReportsClient({
   dashboard,
-  avgPaymentPerGuest,
+  outstanding,
+  unassignedReceipts,
+  guestLinkedReceipts,
+  paidGuests,
+  partPaymentGuests,
+  unpaidGuests,
+  complimentaryGuests,
+  averageReceivedPerPayingGuest,
   eventId,
 }: {
   dashboard: EventDashboard;
-  avgPaymentPerGuest: number;
+  outstanding: number;
+  unassignedReceipts: number;
+  guestLinkedReceipts: number;
+  paidGuests: number;
+  partPaymentGuests: number;
+  unpaidGuests: number;
+  complimentaryGuests: number;
+  averageReceivedPerPayingGuest: number;
   eventId: string;
 }) {
   const supabase = createClient();
   const d = dashboard;
-  const outstanding = Math.max(d.total_expected_income - d.total_money_received, 0);
   const collectionRate = d.total_expected_income > 0
-    ? ((d.total_money_received / d.total_expected_income) * 100).toFixed(1)
+    ? ((guestLinkedReceipts / d.total_expected_income) * 100).toFixed(1)
     : "0.0";
 
   async function exportGuestsCsv() {
@@ -72,17 +85,20 @@ export default function ReportsClient({
       <p className="text-sm text-slate-500">{d.name} {d.year}</p>
 
       <div className="card">
-        <Row label="Total Ticket Revenue" value={formatNaira(d.total_expected_income)} />
+        <Row label="Total Expected Ticket Income" value={formatNaira(d.total_expected_income)} />
         <Row label="Total Money Received" value={formatNaira(d.total_money_received)} />
+        <Row label="Guest Linked Receipts" value={formatNaira(guestLinkedReceipts)} />
+        <Row label="Unassigned Preserved Receipts" value={formatNaira(unassignedReceipts)} />
         <Row label="Total Expenses" value={formatNaira(d.total_expenses)} />
-        <Row label="Net Balance" value={formatNaira(d.available_balance)} />
-        <Row label="Outstanding Payments" value={formatNaira(outstanding)} />
+        <Row label="Available Balance" value={formatNaira(d.available_balance)} />
+        <Row label="Outstanding Guest Balances" value={formatNaira(outstanding)} />
         <Row label="Number of Guests" value={String(d.total_guests)} />
-        <Row label="Paid Guests" value={String(d.paid_guests)} />
-        <Row label="Part Payment Guests" value={String(d.part_payment_guests)} />
-        <Row label="Unpaid Guests" value={String(d.unpaid_guests)} />
+        <Row label="Paid Guests" value={String(paidGuests)} />
+        <Row label="Part Payment Guests" value={String(partPaymentGuests)} />
+        <Row label="Unpaid Guests" value={String(unpaidGuests)} />
+        <Row label="Complimentary Guests" value={String(complimentaryGuests)} />
         <Row label="Collection Rate" value={`${collectionRate}%`} />
-        <Row label="Average Payment Per Guest" value={formatNaira(avgPaymentPerGuest)} />
+        <Row label="Average Received Per Paying Guest" value={formatNaira(averageReceivedPerPayingGuest)} />
         <Row label="Total Male Guests" value={String(d.male_guests)} />
         <Row label="Total Female Guests" value={String(d.female_guests)} />
         <Row label="Male Ticket Revenue" value={formatNaira(d.male_ticket_revenue)} />
