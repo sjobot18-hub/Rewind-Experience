@@ -27,23 +27,32 @@ export default async function DashboardPage() {
   }
 
   const supabase = createClient();
-  const { data } = await supabase
-    .from("event_dashboard")
-    .select("*")
-    .eq("event_id", activeEvent.id)
-    .single();
+  const [dashboardResult, guestResult, unassignedPaymentsResult] = await Promise.all([
+    supabase.from("event_dashboard").select("*").eq("event_id", activeEvent.id).single(),
+    supabase.from("guest_financials").select("ticket_fee, balance, status").eq("event_id", activeEvent.id),
+    supabase.from("payments").select("amount").eq("event_id", activeEvent.id).eq("is_voided", false).is("guest_id", null),
+  ]);
 
-  const d = data as EventDashboard | null;
+  const d = dashboardResult.data as EventDashboard | null;
+  const guests = guestResult.data;
+  const unassignedPayments = unassignedPaymentsResult.data;
 
-  if (!d) {
-    return <p className="text-slate-500">Unable to load dashboard figures.</p>;
+  if (!d || guests === null || unassignedPayments === null) {
+    return <p className="text-slate-500">Unable to load complete dashboard figures. Refresh or contact the Owner.</p>;
   }
 
-  const collectionRate = d.total_expected_income > 0
-    ? ((d.total_money_received / d.total_expected_income) * 100).toFixed(1)
-    : "0.0";
+  const eligibleGuests = guests.filter((g) => Number(g.ticket_fee) > 0);
+  const complimentaryGuests = guests.filter((g) => Number(g.ticket_fee) === 0).length;
+  const paidGuests = eligibleGuests.filter((g) => g.status === "paid").length;
+  const partPaymentGuests = eligibleGuests.filter((g) => g.status === "part_payment").length;
+  const unpaidGuests = eligibleGuests.filter((g) => g.status === "unpaid").length;
+  const outstanding = eligibleGuests.reduce((sum, g) => sum + Number(g.balance || 0), 0);
+  const unassignedReceipts = unassignedPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const guestLinkedReceipts = Number(d.total_money_received) - unassignedReceipts;
 
-  const outstanding = Math.max(d.total_expected_income - d.total_money_received, 0);
+  const collectionRate = d.total_expected_income > 0
+    ? ((guestLinkedReceipts / d.total_expected_income) * 100).toFixed(1)
+    : "0.0";
 
   const expensesPct = d.total_money_received > 0
     ? ((d.total_expenses / d.total_money_received) * 100).toFixed(1)
@@ -65,7 +74,8 @@ export default async function DashboardPage() {
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total Expected Income" value={formatNaira(d.total_expected_income)} />
         <StatCard label="Total Money Received" value={formatNaira(d.total_money_received)} tone="green" />
-        <StatCard label="Outstanding Payments" value={formatNaira(outstanding)} tone="red" />
+        <StatCard label="Outstanding Guest Balances" value={formatNaira(outstanding)} tone="red" />
+        <StatCard label="Unassigned Receipts" value={formatNaira(unassignedReceipts)} tone="orange" />
         <StatCard label="Total Expenses" value={formatNaira(d.total_expenses)} tone="red" />
         <StatCard label="Available Balance" value={formatNaira(d.available_balance)} />
         <StatCard label="Collection Rate" value={`${collectionRate}%`} />
@@ -73,10 +83,11 @@ export default async function DashboardPage() {
         <StatCard label="Total Guests" value={String(d.total_guests)} />
       </section>
 
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <StatCard label="Paid Guests" value={String(d.paid_guests)} tone="green" />
-        <StatCard label="Part Payment" value={String(d.part_payment_guests)} tone="orange" />
-        <StatCard label="Unpaid Guests" value={String(d.unpaid_guests)} tone="red" />
+      <section className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <StatCard label="Paid Guests" value={String(paidGuests)} tone="green" />
+        <StatCard label="Part Payment" value={String(partPaymentGuests)} tone="orange" />
+        <StatCard label="Unpaid Guests" value={String(unpaidGuests)} tone="red" />
+        <StatCard label="Complimentary Guests" value={String(complimentaryGuests)} />
       </section>
 
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
