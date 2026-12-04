@@ -28,6 +28,8 @@ begin
     return false;
   end if;
 
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('rewind-memories-quota'));
+
   select coalesce(sum((o.metadata ->> 'size')::bigint), 0)
     into v_used
   from storage.objects o
