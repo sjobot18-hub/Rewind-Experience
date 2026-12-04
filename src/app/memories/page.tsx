@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createMemoriesClient } from "@/lib/supabase/memories-client";
 
 type Member = { id: string; full_name: string; email: string; status: string };
 type Media = { id: string; storage_path: string; original_name: string; mime_type: string; caption: string | null };
 type Album = { id: string; title: string; description: string | null; created_at: string; memory_uploads: Media[] };
 
 export default function MemoriesPage() {
-  const supabase = useMemo(() => createClient(), []);
+  const supabase = useMemo(() => createMemoriesClient(), []);
   const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
   const [member, setMember] = useState<Member | null>(null);
   const [albums, setAlbums] = useState<Album[]>([]);
@@ -113,10 +113,11 @@ export default function MemoriesPage() {
             <p className="mt-4 text-xs leading-5 text-slate-400">Email verification is required. New accounts are reviewed by the Rewind team before gallery access is granted.</p>
           </div>
         ) : !member ? (
-          <div className="max-w-xl rounded-2xl border border-white/10 bg-white/[0.06] p-6">
-            <h2 className="text-xl font-semibold">Account verification</h2>
-            <p className="mt-2 text-sm text-slate-300">Your email may still need confirmation, or your membership profile is being created. Refresh this page after confirming your email.</p>
+          <div className="max-w-md rounded-2xl border border-white/10 bg-white/[0.06] p-6">
+            <h2 className="text-xl font-semibold">No Memories membership found</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-300">This login does not have a Memories membership profile. Create a separate Memories account to request access. Your Rewind admin login is kept separate.</p>
             {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
+            <button onClick={logout} className="mt-5 w-full rounded-lg bg-amber-300 px-4 py-3 font-semibold text-slate-950">Continue to Memories registration</button>
           </div>
         ) : member.status !== "approved" ? (
           <div className="max-w-xl rounded-2xl border border-white/10 bg-white/[0.06] p-6">
