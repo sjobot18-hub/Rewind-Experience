@@ -47,7 +47,9 @@ export default function MemoriesPage() {
       const { data: signedData } = await supabase.storage.from("rewind-memories").createSignedUrl(file.storage_path, 900);
       return signedData?.signedUrl ? [file.id, signedData.signedUrl] as const : null;
     }));
-    setSigned(Object.fromEntries(entries.filter(Boolean) as [string, string][]));
+    const urlMap: Record<string, string> = {};
+    entries.forEach(entry => { if (entry) urlMap[entry[0]] = entry[1]; });
+    setSigned(urlMap);
     setLoading(false);
   }, [supabase]);
 
