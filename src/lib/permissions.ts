@@ -20,6 +20,7 @@ export const ALL_PERMISSIONS = [
   "view_audit_logs",
   "manage_backups",
   "delete_records",
+  "manage_memories",
 ] as const;
 
 export type Permission = (typeof ALL_PERMISSIONS)[number];
@@ -40,6 +41,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   view_audit_logs: "View Audit Logs",
   manage_backups: "Manage Backups",
   delete_records: "Delete Records",
+  manage_memories: "Manage Memories",
 };
 
 export const ROLE_DEFAULT_PERMISSIONS: Record<string, Permission[]> = {
