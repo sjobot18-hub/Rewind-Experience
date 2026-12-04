@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Member = { id: string; full_name: string; email: string; status: string };
@@ -8,7 +8,7 @@ type Media = { id: string; storage_path: string; original_name: string; mime_typ
 type Album = { id: string; title: string; description: string | null; created_at: string; memory_uploads: Media[] };
 
 export default function MemoriesPage() {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
   const [member, setMember] = useState<Member | null>(null);
   const [albums, setAlbums] = useState<Album[]>([]);
