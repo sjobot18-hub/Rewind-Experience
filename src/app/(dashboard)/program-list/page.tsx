@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentAdmin, getActiveEvent } from "@/lib/currentAdmin";
-import ProgramListClient, { ProgramItem } from "./program-list-client";
+import ProgramListClient from "./program-list-client";
+import type { ProgramItem } from "./program-list-client";
 
 export default async function ProgramListPage() {
   const { isOwner, permissions, user } = await getCurrentAdmin();
