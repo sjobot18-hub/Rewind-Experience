@@ -125,6 +125,7 @@ export default function ProgramListClient({
       ends_at: form.ends_at || null,
       person_in_charge: form.person_in_charge.trim() || null,
       created_by: adminId,
+      sort_order: editing ? editing.sort_order : items.filter((item) => item.location === location).reduce((max, item) => Math.max(max, item.sort_order), -1) + 1,
       updated_at: new Date().toISOString(),
     };
 
