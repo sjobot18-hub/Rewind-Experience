@@ -14,6 +14,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     { href: "/finance", label: "Finance", show: can(permissions, isOwner, "view_finance") },
     { href: "/reports", label: "Reports", show: can(permissions, isOwner, "manage_reports") },
     { href: "/events", label: "Events", show: isOwner || can(permissions, isOwner, "create_events") },
+    { href: "/program-list", label: "Program List", show: isOwner || can(permissions, isOwner, "manage_event_settings") },
     { href: "/games", label: "Games", show: isOwner || can(permissions, isOwner, "manage_event_settings") },
     { href: "/seats/manage", label: "Seat Management", show: isOwner || can(permissions, isOwner, "manage_seats") || can(permissions, isOwner, "manage_event_settings") },
     { href: "/memories-admin", label: "Memories", show: can(permissions, isOwner, "manage_memories") },
