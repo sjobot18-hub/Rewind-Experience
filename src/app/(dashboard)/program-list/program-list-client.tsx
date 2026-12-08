@@ -11,8 +11,6 @@ export interface ProgramItem {
   location: "beach" | "apartment";
   activity: string;
   description: string | null;
-  starts_at: string | null;
-  ends_at: string | null;
   person_in_charge: string | null;
   sort_order: number;
   created_by: string | null;
@@ -22,29 +20,17 @@ type Location = "beach" | "apartment";
 type FormState = {
   activity: string;
   description: string;
-  starts_at: string;
-  ends_at: string;
   person_in_charge: string;
 };
 
 const emptyForm: FormState = {
   activity: "",
   description: "",
-  starts_at: "",
-  ends_at: "",
   person_in_charge: "",
 };
 
 const locationLabel = (location: Location) =>
   location === "beach" ? "Beach Programme" : "Apartment Programme";
-
-function timeLabel(value: string | null) {
-  if (!value) return "Time not set";
-  const [hour, minute] = value.slice(0, 5).split(":").map(Number);
-  const suffix = hour >= 12 ? "PM" : "AM";
-  const displayHour = hour % 12 || 12;
-  return `${displayHour}:${String(minute).padStart(2, "0")} ${suffix}`;
-}
 
 function eventDateLabel(event: EventRecord) {
   if (!event.event_date) return "";
@@ -79,7 +65,7 @@ export default function ProgramListClient({
 
   const visibleItems = useMemo(
     () => items.filter((item) => item.location === location)
-      .sort((a, b) => a.sort_order - b.sort_order || (a.starts_at ?? "99:99").localeCompare(b.starts_at ?? "99:99")),
+      .sort((a, b) => a.sort_order - b.sort_order),
     [items, location]
   );
 
@@ -95,8 +81,6 @@ export default function ProgramListClient({
     setForm({
       activity: item.activity,
       description: item.description ?? "",
-      starts_at: item.starts_at?.slice(0, 5) ?? "",
-      ends_at: item.ends_at?.slice(0, 5) ?? "",
       person_in_charge: item.person_in_charge ?? "",
     });
     setError(null);
@@ -109,11 +93,6 @@ export default function ProgramListClient({
       setError("Enter an activity name.");
       return;
     }
-    if (form.starts_at && form.ends_at && form.ends_at < form.starts_at) {
-      setError("End time cannot be earlier than start time.");
-      return;
-    }
-
     setSaving(true);
     setError(null);
     const payload = {
@@ -121,8 +100,6 @@ export default function ProgramListClient({
       location,
       activity: form.activity.trim(),
       description: form.description.trim() || null,
-      starts_at: form.starts_at || null,
-      ends_at: form.ends_at || null,
       person_in_charge: form.person_in_charge.trim() || null,
       created_by: adminId,
       sort_order: editing ? editing.sort_order : items.filter((item) => item.location === location).reduce((max, item) => Math.max(max, item.sort_order), -1) + 1,
@@ -185,7 +162,7 @@ export default function ProgramListClient({
 
     locations.forEach((place) => {
       const rows = items.filter((item) => item.location === place)
-        .sort((a, b) => a.sort_order - b.sort_order || (a.starts_at ?? "99:99").localeCompare(b.starts_at ?? "99:99"));
+        .sort((a, b) => a.sort_order - b.sort_order);
       if (pageStarted) doc.addPage();
       pageStarted = true;
 
@@ -218,37 +195,17 @@ export default function ProgramListClient({
       }
 
       rows.forEach((row, index) => {
-        const start = row.starts_at ? timeLabel(row.starts_at) : "Time TBC";
-        const time = row.ends_at ? `${start} to ${timeLabel(row.ends_at)}` : start;
-        const description = row.description ?? "";
-        const activityLines = doc.splitTextToSize(row.activity, 125);
-        const descriptionLines = description ? doc.splitTextToSize(description, 165) : [];
-        const height = 12 + activityLines.length * 5 + descriptionLines.length * 4.5 + (row.person_in_charge ? 5 : 0);
+        const activityLines = doc.splitTextToSize(`${index + 1}. ${row.activity}`, 175);
+        const height = 10 + activityLines.length * 6;
         if (y + height > 278) {
           doc.addPage();
           y = 20;
         }
 
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(9);
-        doc.text(time, 16, y);
         doc.setFontSize(11);
-        doc.text(activityLines, 55, y);
-        y += activityLines.length * 5 + 2;
-
-        if (descriptionLines.length) {
-          doc.setFont("helvetica", "normal");
-          doc.setFontSize(9);
-          doc.text(descriptionLines, 55, y);
-          y += descriptionLines.length * 4.5 + 1;
-        }
-        if (row.person_in_charge) {
-          doc.setFont("helvetica", "italic");
-          doc.setFontSize(9);
-          doc.text(`In charge: ${row.person_in_charge}`, 55, y);
-          y += 5;
-        }
-        y += 4;
+        doc.text(activityLines, 16, y);
+        y += activityLines.length * 6 + 4;
         doc.setDrawColor(230, 232, 236);
         doc.line(16, y, 194, y);
         y += 6;
@@ -297,16 +254,6 @@ export default function ProgramListClient({
             <label className="block text-sm font-medium text-slate-600 mb-1">Activity *</label>
             <input className="input-field" value={form.activity} onChange={(e) => setForm({ ...form, activity: e.target.value })} placeholder="e.g. Arrival and Registration" required />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium text-slate-600 mb-1">Start Time</label>
-              <input type="time" className="input-field" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-600 mb-1">End Time</label>
-              <input type="time" className="input-field" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} />
-            </div>
-          </div>
           <div>
             <label className="block text-sm font-medium text-slate-600 mb-1">Description</label>
             <textarea className="input-field" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Optional details about this activity" />
@@ -343,7 +290,6 @@ export default function ProgramListClient({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
                     <h3 className="font-semibold text-navy break-words">{item.activity}</h3>
-                    <span className="text-xs font-semibold text-blue whitespace-nowrap">{item.starts_at ? timeLabel(item.starts_at) : "Time TBC"}{item.ends_at ? ` to ${timeLabel(item.ends_at)}` : ""}</span>
                   </div>
                   {item.description && <p className="text-sm text-slate-500 mt-2 whitespace-pre-wrap">{item.description}</p>}
                   {item.person_in_charge && <p className="text-xs text-slate-400 mt-2">Person in charge: {item.person_in_charge}</p>}
