@@ -30,7 +30,12 @@ export default async function DashboardPage() {
   const [dashboardResult, guestResult, unassignedPaymentsResult] = await Promise.all([
     supabase.from("event_dashboard").select("*").eq("event_id", activeEvent.id).single(),
     supabase.from("guest_financials").select("ticket_fee, balance, status").eq("event_id", activeEvent.id),
-    supabase.from("payments").select("amount").eq("event_id", activeEvent.id).eq("is_voided", false).is("guest_id", null),
+    supabase
+      .from("payments")
+      .select("amount, guest_name_snapshot, guest_code_snapshot, payment_code, paid_at")
+      .eq("event_id", activeEvent.id)
+      .eq("is_voided", false)
+      .is("guest_id", null),
   ]);
 
   const d = dashboardResult.data as EventDashboard | null;
@@ -47,8 +52,19 @@ export default async function DashboardPage() {
   const partPaymentGuests = eligibleGuests.filter((g) => g.status === "part_payment").length;
   const unpaidGuests = eligibleGuests.filter((g) => g.status === "unpaid").length;
   const outstanding = eligibleGuests.reduce((sum, g) => sum + Number(g.balance || 0), 0);
-  const unassignedReceipts = unassignedPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
-  const guestLinkedReceipts = Number(d.total_money_received) - unassignedReceipts;
+
+  // These two retained receipts belong to guests who cancelled attendance.
+  const cancelledGuestCodes = new Set(["TRE019", "TRE022"]);
+  const cancelledGuestPayments = unassignedPayments.filter(
+    (payment) => payment.guest_code_snapshot && cancelledGuestCodes.has(payment.guest_code_snapshot)
+  );
+  const otherUnassignedPayments = unassignedPayments.filter(
+    (payment) => !payment.guest_code_snapshot || !cancelledGuestCodes.has(payment.guest_code_snapshot)
+  );
+  const cancelledGuestReceipts = cancelledGuestPayments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+  const otherUnassignedReceipts = otherUnassignedPayments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+  const allUnassignedReceipts = cancelledGuestReceipts + otherUnassignedReceipts;
+  const guestLinkedReceipts = Number(d.total_money_received) - allUnassignedReceipts;
 
   const collectionRate = d.total_expected_income > 0
     ? ((guestLinkedReceipts / d.total_expected_income) * 100).toFixed(1)
@@ -75,13 +91,38 @@ export default async function DashboardPage() {
         <StatCard label="Total Expected Income" value={formatNaira(d.total_expected_income)} />
         <StatCard label="Total Money Received" value={formatNaira(d.total_money_received)} tone="green" />
         <StatCard label="Outstanding Guest Balances" value={formatNaira(outstanding)} tone="red" />
-        <StatCard label="Unassigned Receipts" value={formatNaira(unassignedReceipts)} tone="orange" />
+        <StatCard label="Cancelled Guest Payments" value={formatNaira(cancelledGuestReceipts)} tone="orange" />
+        <StatCard label="Other Unassigned Receipts" value={formatNaira(otherUnassignedReceipts)} tone="orange" />
         <StatCard label="Total Expenses" value={formatNaira(d.total_expenses)} tone="red" />
         <StatCard label="Available Balance" value={formatNaira(d.available_balance)} />
         <StatCard label="Collection Rate" value={`${collectionRate}%`} />
         <StatCard label="Expenses / Received" value={`${expensesPct}%`} />
         <StatCard label="Total Guests" value={String(d.total_guests)} />
       </section>
+
+      {cancelledGuestPayments.length > 0 && (
+        <section className="card px-4 py-3 space-y-3">
+          <div>
+            <h2 className="font-semibold text-navy">Cancelled Guest Payment Details</h2>
+            <p className="text-sm text-slate-500">These payments remain part of total money received and available balance, but are excluded from attending guest collections.</p>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {cancelledGuestPayments.map((payment) => (
+              <div key={payment.payment_code} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium text-navy">{payment.guest_name_snapshot || "Cancelled guest"}</p>
+                  <p className="text-xs text-slate-400">{payment.guest_code_snapshot || payment.payment_code}</p>
+                </div>
+                <p className="font-semibold text-paid whitespace-nowrap">{formatNaira(payment.amount)}</p>
+              </div>
+            ))}
+            <div className="flex items-center justify-between gap-3 pt-3 font-semibold">
+              <span className="text-navy">Total retained</span>
+              <span className="text-paid">{formatNaira(cancelledGuestReceipts)}</span>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <StatCard label="Paid Guests" value={String(paidGuests)} tone="green" />
