@@ -92,7 +92,6 @@ export default async function DashboardPage() {
         <StatCard label="Total Money Received" value={formatNaira(d.total_money_received)} tone="green" />
         <StatCard label="Outstanding Guest Balances" value={formatNaira(outstanding)} tone="red" />
         <StatCard label="Cancelled Guest Payments" value={formatNaira(cancelledGuestReceipts)} tone="orange" />
-        <StatCard label="Other Unassigned Receipts" value={formatNaira(otherUnassignedReceipts)} tone="orange" />
         <StatCard label="Total Expenses" value={formatNaira(d.total_expenses)} tone="red" />
         <StatCard label="Available Balance" value={formatNaira(d.available_balance)} />
         <StatCard label="Collection Rate" value={`${collectionRate}%`} />
